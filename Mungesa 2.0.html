@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistemi i Menaxhimit të Mungesave</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Përdorimi i fontit Inter për një pamje moderne */
+        body { font-family: 'Inter', sans-serif; }
+        /* Stili për modalin */
+        .modal {
+            transition: opacity 0.3s ease-in-out;
+            visibility: hidden;
+            opacity: 0;
+        }
+        .modal.open {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+    <!-- Ikonat (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <div class="max-w-4xl mx-auto p-4 sm:p-8">
+        <header class="mb-8 border-b pb-4">
+            <h1 class="text-3xl font-extrabold text-indigo-800">
+                Menaxhimi i Mungesave të Nxënësve
+            </h1>
+            <p class="text-sm text-gray-500 mt-1" id="user-info">Duke u lidhur...</p>
+        </header>
+
+        <div id="error-message" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg mb-6 shadow-lg"></div>
+
+        <!-- Seksioni i Kontrollit -->
+        <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center mb-6 space-y-3 sm:space-y-0">
+            <div class="relative w-full sm:w-1/2">
+                <select id="student-filter" class="w-full pl-4 pr-10 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 transition duration-150 appearance-none bg-white">
+                    <option value="">Shiko Të Gjithë Nxënësit</option>
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                    <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                </div>
+            </div>
+            
+            <button id="open-modal-btn" class="w-full sm:w-auto px-6 py-3 text-sm font-bold text-white bg-indigo-600 rounded-xl shadow-lg hover:bg-indigo-700 transition duration-150 transform hover:scale-[1.02] flex items-center justify-center">
+                <i data-lucide="plus" class="w-5 h-5 mr-2"></i>
+                Shto Regjistrim
+            </button>
+        </div>
+
+        <!-- Tabela e Mungesave -->
+        <div id="absences-table-container" class="bg-white shadow-xl rounded-xl overflow-hidden">
+            <div class="p-4 sm:p-6 text-center text-gray-500">
+                <i data-lucide="loader" class="w-8 h-8 mx-auto text-indigo-500 animate-spin"></i>
+                <p class="mt-2 text-sm font-medium">Po ngarkohen regjistrimet...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modali (Pop-up) për Formën e Shtimit -->
+    <div id="absence-modal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl" id="modal-content-container">
+            <div class="p-6">
+                <h3 class="text-2xl font-bold text-gray-800 mb-6">Shto Regjistrim Mungese</h3>
+                
+                <div id="form-message" class="hidden p-3 mb-4 rounded-md text-sm"></div>
+
+                <form id="add-absence-form" class="space-y-4">
+                    <div>
+                        <label for="studentName" class="block text-sm font-medium text-gray-700">Emri i Nxënësit</label>
+                        <input id="studentName" type="text" placeholder="P.sh., Erion Hoxha" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                    </div>
+                    <div>
+                        <label for="subjectMissed" class="block text-sm font-medium text-gray-700">Lënda e Munguar</label>
+                        <input id="subjectMissed" type="text" placeholder="P.sh., Matematikë" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                    </div>
+                    <div>
+                        <label for="arrivalTime" class="block text-sm font-medium text-gray-700">Ora e Mbërritjes</label>
+                        <input id="arrivalTime" type="text" placeholder="P.sh., 08:30 AM" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                        <p class="text-xs text-gray-500 mt-1">Formati i kërkuar: HH:MM AM/PM</p>
+                    </div>
+
+                    <div class="flex justify-end space-x-3 pt-4">
+                        <button type="button" id="close-modal-btn" class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition duration-150">
+                            Anulo
+                        </button>
+                        <button type="submit" id="submit-btn" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 transition duration-150 flex items-center justify-center disabled:opacity-50">
+                            Regjistro
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Firebase Imports -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, query, onSnapshot, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Variablat globale të ofruara nga mjedisi
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        let app;
+        let db;
+        let auth;
+        let currentUserId = null;
+        let absences = []; // Të gjitha mungesat
+        let isAuthReady = false;
+
+        // Elementët e DOM-it
+        const studentFilter = document.getElementById('student-filter');
+        const absencesTableContainer = document.getElementById('absences-table-container');
+        const userInfoElement = document.getElementById('user-info');
+        const errorMessageElement = document.getElementById('error-message');
+        const modal = document.getElementById('absence-modal');
+        const addAbsenceForm = document.getElementById('add-absence-form');
+        const formMessage = document.getElementById('form-message');
+        const submitButton = document.getElementById('submit-btn');
+
+        // **********************************************
+        // 1. INICIALIZIMI I FIREBASE
+        // **********************************************
+        function initializeFirebase() {
+            try {
+                if (Object.keys(firebaseConfig).length === 0) {
+                    displayError("Konfigurimi i Firebase mungon. Të dhënat nuk do të ruhen.");
+                    isAuthReady = true;
+                    renderUI();
+                    return;
+                }
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                setupAuthListener();
+            } catch (e) {
+                console.error("Gabim në inicializimin e Firebase:", e);
+                displayError("Dështoi inicializimi i Firebase. Shih konsolën për detaje.");
+                isAuthReady = true;
+                renderUI();
+            }
+        }
+
+        function setupAuthListener() {
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    currentUserId = user.uid;
+                    userInfoElement.innerHTML = `Identifikuar si: <span class="font-mono text-xs bg-gray-200 p-1 rounded-sm">${currentUserId}</span>`;
+                } else {
+                    userInfoElement.textContent = "Duke u autentifikuar anonimisht...";
+                    try {
+                        if (initialAuthToken) {
+                            await signInWithCustomToken(auth, initialAuthToken);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    } catch (e) {
+                        console.error("Gabim në autentifikim:", e);
+                        displayError("Dështoi autentifikimi. Të dhënat mund të mos sinkronizohen.");
+                        currentUserId = crypto.randomUUID(); // Fallback ID
+                        userInfoElement.innerHTML = `Identifikuar si (Anonim): <span class="font-mono text-xs bg-gray-200 p-1 rounded-sm">${currentUserId}</span>`;
+                    }
+                }
+                isAuthReady = true;
+                loadAbsences();
+                renderUI(); // Renderimi fillestar pas autentifikimit
+            });
+        }
+
+        // **********************************************
+        // 2. FUNKSIONALITETI I TË DHËNAVE
+        // **********************************************
+
+        function loadAbsences() {
+            if (!db || !isAuthReady) return;
+
+            const absencesCollectionPath = `artifacts/${appId}/public/data/absences`;
+            const q = query(collection(db, absencesCollectionPath));
+
+            onSnapshot(q, (snapshot) => {
+                absences = snapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data(),
+                    date: doc.data().date || new Date().toISOString().slice(0, 10) // Siguro datën
+                }));
+                // Renditja sipas datës (më e reja më lart)
+                absences.sort((a, b) => b.date.localeCompare(a.date));
+                renderUI();
+            }, (err) => {
+                console.error("Gabim në marrjen e të dhënave Firestore:", err);
+                displayError("Gabim në lidhjen me databazën. Provo të rifreskosh.");
+            });
+        }
+
+        async function addAbsence(studentName, subjectMissed, arrivalTime) {
+            formMessage.classList.add('hidden');
+            
+            if (!db || !currentUserId) {
+                showFormMessage('Aplikacioni ende po ngarkohet ose nuk është autentifikuar.', 'bg-red-100 text-red-700');
+                return false;
+            }
+
+            // Validimi i formatit të orës (HH:MM AM/PM)
+            const timePattern = /^(0[1-9]|1[0-2]):[0-5][0-9]\s(AM|PM)$/i;
+            if (!timePattern.test(arrivalTime.trim().toUpperCase())) {
+                showFormMessage('Formati i orës duhet të jetë HH:MM AM/PM (p.sh., 08:30 AM).', 'bg-red-100 text-red-700');
+                return false;
+            }
+
+            submitButton.disabled = true;
+            submitButton.innerHTML = `<i data-lucide="loader" class="w-5 h-5 mr-2 animate-spin"></i> Duke Regjistruar...`;
+            lucide.createIcons(); // Rindërto ikonat
+
+            const newAbsence = {
+                studentName: studentName.trim().replace(/\b\w/g, c => c.toUpperCase()),
+                subjectMissed: subjectMissed.trim().replace(/\b\w/g, c => c.toUpperCase()),
+                arrivalTime: arrivalTime.trim().toUpperCase(),
+                date: new Date().toISOString().slice(0, 10), // Data e sotme
+                timestamp: serverTimestamp(),
+                userId: currentUserId,
+            };
+
+            try {
+                const absencesCollectionPath = `artifacts/${appId}/public/data/absences`;
+                await addDoc(collection(db, absencesCollectionPath), newAbsence);
+                showFormMessage('✅ Regjistrimi i mungesës u shtua me sukses!', 'bg-green-100 text-green-700');
+                return true;
+            } catch (e) {
+                console.error("Gabim në shtimin e mungesës:", e);
+                showFormMessage('❌ Dështoi shtimi i të dhënave. Provo përsëri.', 'bg-red-100 text-red-700');
+                return false;
+            } finally {
+                submitButton.disabled = false;
+                submitButton.innerHTML = `Regjistro`;
+            }
+        }
+
+        // **********************************************
+        // 3. FUNKSIONET E UI
+        // **********************************************
+
+        function displayError(message) {
+            errorMessageElement.textContent = message;
+            errorMessageElement.classList.remove('hidden');
+        }
+
+        function showFormMessage(message, classes) {
+            formMessage.textContent = message;
+            formMessage.className = `p-3 mb-4 rounded-md text-sm ${classes}`;
+            formMessage.classList.remove('hidden');
+        }
+
+        function getUniqueStudents(data) {
+            const names = new Set(data.map(a => a.studentName).filter(Boolean));
+            return Array.from(names).sort();
+        }
+
+        function renderFilterOptions() {
+            const students = getUniqueStudents(absences);
+            const selectedStudent = studentFilter.value;
+
+            // Ruaj vlerën aktuale
+            const currentSelected = studentFilter.value;
+
+            studentFilter.innerHTML = '<option value="">Shiko Të Gjithë Nxënësit</option>';
+            students.forEach(name => {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                studentFilter.appendChild(option);
+            });
+
+            // Vendos vlerën e ruajtur (ose kthe në 'të gjithë' nëse nxënësi i filtruar u fshi)
+            if (students.includes(currentSelected)) {
+                 studentFilter.value = currentSelected;
+            } else {
+                 studentFilter.value = '';
+            }
+        }
+
+        function renderTable(data, title) {
+            if (!isAuthReady) {
+                absencesTableContainer.innerHTML = `
+                    <div class="p-6 text-center text-gray-500">
+                        <i data-lucide="loader" class="w-8 h-8 mx-auto text-indigo-500 animate-spin"></i>
+                        <p class="mt-2 text-sm font-medium">Po lidhet me shërbimet...</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            if (data.length === 0) {
+                absencesTableContainer.innerHTML = `
+                    <div class="p-8 text-center bg-gray-50 rounded-xl">
+                        <i data-lucide="book-open-check" class="w-10 h-10 mx-auto text-gray-400"></i>
+                        <h3 class="mt-2 text-sm font-medium text-gray-900">Nuk ka Regjistrime Mungesash</h3>
+                        <p class="mt-1 text-sm text-gray-500">Shtypni butonin 'Shto Regjistrim' për të filluar.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            let tableHTML = `
+                <h3 class="text-xl font-semibold text-gray-800 p-4 border-b bg-gray-50">${title}</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nxënësi</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Lënda e Munguar</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ora e Mbërritjes</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+            `;
+
+            data.forEach(record => {
+                tableHTML += `
+                    <tr class="hover:bg-indigo-50 transition duration-100">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${record.studentName}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${record.date}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${record.subjectMissed}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${record.arrivalTime}</td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            absencesTableContainer.innerHTML = tableHTML;
+        }
+
+        function renderUI() {
+            renderFilterOptions();
+
+            const selectedStudent = studentFilter.value;
+            let filteredAbsences = absences;
+
+            if (selectedStudent) {
+                filteredAbsences = absences.filter(a => a.studentName === selectedStudent);
+            }
+
+            const title = selectedStudent 
+                ? `Regjistrimet e Mungesave për: ${selectedStudent} (${filteredAbsences.length} gjithsej)`
+                : `Të Gjitha Regjistrimet e Mungesave (${filteredAbsences.length} gjithsej)`;
+
+            renderTable(filteredAbsences, title);
+        }
+
+        // **********************************************
+        // 4. DËGJUESIT E EVENTEVE (EVENT LISTENERS)
+        // **********************************************
+
+        // Dëgjuesit e modalit
+        document.getElementById('open-modal-btn').addEventListener('click', () => {
+            modal.classList.add('open');
+            formMessage.classList.add('hidden'); // Fshij mesazhet e mëparshme
+            addAbsenceForm.reset();
+        });
+
+        document.getElementById('close-modal-btn').addEventListener('click', () => {
+            modal.classList.remove('open');
+        });
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.remove('open');
+            }
+        });
+
+        // Dëgjuesi i formës së shtimit
+        addAbsenceForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const studentName = document.getElementById('studentName').value;
+            const subjectMissed = document.getElementById('subjectMissed').value;
+            const arrivalTime = document.getElementById('arrivalTime').value;
+
+            const success = await addAbsence(studentName, subjectMissed, arrivalTime);
+            
+            if (success) {
+                // Prit pak para se të mbyllësh modalin për të lënë kohë për mesazhin e suksesit
+                setTimeout(() => {
+                    modal.classList.remove('open');
+                }, 1500);
+            }
+        });
+
+        // Dëgjuesi i filtrimit
+        studentFilter.addEventListener('change', renderUI);
+
+        // Kërko ikonat Lucide pas ngarkimit të DOM-it
+        window.addEventListener('load', () => {
+            lucide.createIcons();
+            initializeFirebase();
+        });
+
+    </script>
+</body>
+</html>
